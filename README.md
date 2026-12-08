@@ -9,8 +9,7 @@
 Démonstration de la prestation
 [IA locale](https://valentinbiard.fr/prestations#%F0%9F%A4%96-ia-locale),
 présentée sur [valentinbiard.fr](https://valentinbiard.fr/demonstrations/ia-locale).
-Ce dépôt contient quatre parties, dont les deux dernières sont en
-préparation :
+Ce dépôt contient quatre parties, dont la dernière est en préparation :
 
 1. un modèle de langage open source, installé sur la machine du café, servi
    par vLLM ;
@@ -35,15 +34,36 @@ réponses et les documents y restent. L'assistant est
 source largement utilisée. Le modèle peut être remplacé par un modèle plus
 récent ou plus grand sans changer l'assistant.
 
+## Questions sur les ventes
+
+L'assistant répond aux questions sur les ventes du café, par exemple
+« Quel article rapporte le plus ? » ou « Combien de cafés ont été vendus à
+emporter ? ». Pour chaque question, le modèle écrit une requête SQL,
+l'exécute sur la base de données et rédige sa réponse à partir du résultat.
+Sous chaque réponse, la requête et le résultat renvoyé par la base sont
+affichés : chaque chiffre peut être vérifié. Si la base refuse une requête,
+le modèle lit le message d'erreur, corrige sa requête et réessaie.
+
+Le modèle passe par un accès en lecture seule, limité aux ventes et aux
+tableaux de bord : il ne peut ni modifier ni supprimer de données, ni lire
+le reste de la base. Ces limites sont appliquées par la base de données et
+par le serveur d'outils, et non par les consignes données au modèle. Cet accès suit le protocole MCP,
+le standard ouvert de connexion des modèles de langage aux outils : il peut
+servir à d'autres agents que l'assistant.
+
 ## Contenu du dépôt
 
 Pour installer ou modifier la démo :
 
 | Élément | Contenu |
 |---|---|
-| [Documentation technique](docs/technique.md) | Installation, configuration et mesure des temps de réponse |
-| [Services Docker](compose.yaml) | Serveur du modèle et assistant |
+| [Documentation technique](docs/technique.md) | Installation, configuration, évaluation et mesure des temps de réponse |
+| [Services Docker](compose.yaml) | Serveur du modèle, assistant et outils SQL |
+| [Outils SQL](src/demo_ia_locale/sql_tools.py) | Accès en lecture seule à la base, pour l'agent |
+| [Droits de l'agent](db/reader.sql) | Tables et vues que l'agent peut lire |
+| [Consigne de l'agent](src/demo_ia_locale/system_prompt.md) | Instructions données au modèle pour les questions sur les ventes |
 | [Configuration](.env.example) | Modèle, matériel (processeur ou GPU NVIDIA) et clés d'accès |
+| [Évaluation](src/demo_ia_locale/evaluate.py) | Douze questions dont la réponse est connue |
 | [Mesure des temps de réponse](scripts/bench.py) | Délai avant la réponse et vitesse de génération |
 
 ## Contact

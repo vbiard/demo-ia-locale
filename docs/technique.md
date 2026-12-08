@@ -1,11 +1,18 @@
 # Documentation technique
 
-Comment installer, configurer et mesurer la démo. Pour la présentation du
+Comment installer, configurer, évaluer et mesurer la démo. Pour la présentation du
 projet, voir le [README](../README.md).
 
 ## Prérequis
 
 - [Docker](https://docs.docker.com/get-docker/) avec Docker Compose
+- La base de la [démonstration Données](https://github.com/vbiard/demo-donnees),
+  démarrée et chargée : voir son
+  [guide de déploiement](https://github.com/vbiard/demo-donnees/blob/main/docs/deploiement.md)
+  jusqu'au chargement des données (`docker compose up -d db`, puis
+  `docker compose run --rm tools`). Appsmith n'est pas nécessaire.
+- Pour l'évaluation et les tests : [uv](https://docs.astral.sh/uv/)
+  (Python 3.15 est installé automatiquement par uv si besoin)
 - Pour un GPU NVIDIA : le
   [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
@@ -15,11 +22,21 @@ projet, voir le [README](../README.md).
 cp .env.example .env
 ```
 
-Dans `.env`, changez `VLLM_API_KEY` et `WEBUI_SECRET_KEY`, et décommentez
-le bloc CPU ou le bloc GPU (voir [Configurations](#configurations)), puis :
+Dans `.env` :
+
+- remplacez les clés et les mots de passe `change-me…` par des valeurs
+  générées, par exemple avec `openssl rand -hex 24` ;
+- indiquez dans `CAFE_DB_ADMIN_PASSWORD` le `POSTGRES_PASSWORD` du `.env` de
+  la démonstration Données ;
+- décommentez le bloc CPU ou le bloc GPU (voir
+  [Configurations](#configurations)).
+
+Puis :
 
 ```bash
+docker compose run --rm tools reader-setup   # rôle en lecture seule
 docker compose up -d
+docker compose run --rm tools webui-setup    # configuration d'Open WebUI
 ```
 
 Au premier démarrage, le modèle est téléchargé (environ 4,5 Go pour
@@ -28,8 +45,15 @@ quand `docker compose ps` indique `healthy`. Il répond sur
 `http://localhost:8000/v1` (API compatible OpenAI), avec la clé de
 `VLLM_API_KEY`.
 
-L'assistant démarre ensuite sur <http://localhost:3000>. Le premier compte
-créé est le compte administrateur.
+L'assistant démarre ensuite sur <http://localhost:3000>. `webui-setup`
+attend qu'il réponde, puis :
+
+1. crée le compte administrateur (`WEBUI_ADMIN_EMAIL`,
+   `WEBUI_ADMIN_PASSWORD`), ou s'y connecte s'il existe déjà ;
+2. enregistre les outils SQL comme serveur MCP ;
+3. crée le modèle « Ventes du café » (voir [Agent SQL](#agent-sql)).
+
+La commande peut être relancée : elle met la configuration à jour.
 
 Par défaut, les conteneurs ne redémarrent pas seuls. Sur un serveur, ajoutez
 `RESTART_POLICY=unless-stopped` dans `.env` pour qu'ils redémarrent après un
@@ -70,6 +94,70 @@ réglages sont dans [compose.yaml](../compose.yaml) :
 
 Les comptes, les conversations et les réglages sont enregistrés dans le
 volume Docker `open-webui`.
+
+## Agent SQL
+
+Le modèle « Ventes du café » d'Open WebUI répond aux questions sur les ventes
+en interrogeant la base de la démonstration Données. Il utilise le modèle
+servi par vLLM, avec :
+
+- la consigne de [system_prompt.md](../src/demo_ia_locale/system_prompt.md) ;
+- l'outil `run_sql` du serveur MCP `sql-tools`, dont la description contient
+  le schéma de la base ([schema.md](../src/demo_ia_locale/schema.md)) ;
+- l'appel d'outils natif de vLLM ; les outils intégrés d'Open WebUI
+  (mémoire, notes, recherche dans les conversations…) sont désactivés pour
+  ce modèle, pour laisser le contexte à la question et aux résultats.
+
+Chaque appel de l'outil s'affiche sous la réponse : la requête SQL et le
+résultat renvoyé par la base.
+
+### Outils SQL
+
+Le serveur [sql_tools.py](../src/demo_ia_locale/sql_tools.py) expose l'outil
+`run_sql` en MCP (HTTP, `http://localhost:8001/mcp` depuis la machine), avec
+la clé `SQL_TOOLS_API_KEY`. Tout client MCP peut l'utiliser, pas seulement
+Open WebUI.
+
+Les limites ne dépendent pas du modèle :
+
+- **Rôle en lecture seule** : `cafe_reader` ne peut lire que les ventes, les
+  référentiels, les lignes rejetées et les vues du tableau de bord
+  ([db/reader.sql](../db/reader.sql)). Il n'a aucun droit d'écriture.
+- **Une seule requête par appel**, exécutée dans une transaction en lecture
+  seule. Une seconde instruction, par exemple après un point-virgule, est
+  refusée.
+- **Durée et volume** : une requête est annulée après 5 secondes, et au plus
+  100 lignes sont renvoyées.
+
+En cas d'erreur, l'outil renvoie le message de PostgreSQL : le modèle peut
+corriger sa requête et réessayer.
+
+Le rechargement des données de la démonstration Données recrée les tables,
+ce qui retire les droits du rôle : relancez alors
+`docker compose run --rm tools reader-setup`.
+
+### Évaluation
+
+```bash
+uv run sql-eval
+```
+
+Pose douze questions dont la réponse est connue à l'agent, avec la même
+consigne, les mêmes outils et le même modèle que dans Open WebUI, mais sans
+passer par l'interface. Pour chaque question, une requête de référence
+donne les valeurs attendues, qui doivent toutes figurer dans la réponse. Le
+script affiche le résultat, la durée, le nombre de requêtes et d'erreurs
+SQL de chaque question, et enregistre le détail dans `results/`.
+
+### Tests
+
+```bash
+uv run pytest
+```
+
+Vérifie les limites des outils SQL (requêtes multiples, écritures, tables
+non autorisées, durée, nombre de lignes) contre la base de la démonstration
+Données, et la lecture des valeurs dans les réponses de l'agent.
 
 ## Mesure des temps de réponse
 
