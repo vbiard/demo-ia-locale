@@ -5,6 +5,7 @@
 __pycache__/
 *.py[codz]
 .venv/
+.pytest_cache/
 
 # Benchmark results written by scripts/bench.py
 results/

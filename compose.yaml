@@ -1,4 +1,4 @@
-# Inference server and chat interface. The hardware variant (compose.cpu.yaml or
+# Inference server, chat interface and SQL tools. The hardware variant (compose.cpu.yaml or
 # compose.gpu.yaml) is chosen by COMPOSE_FILE in .env.
 services:
   vllm:
@@ -65,6 +65,40 @@ services:
       vllm:
         condition: service_healthy
 
+  # MCP server of the SQL tools: read-only access to the database of the
+  # Données demo (github.com/vbiard/demo-donnees), which must be running.
+  sql-tools: &sql-tools
+    build: .
+    restart: ${RESTART_POLICY:-no}
+    environment:
+      CAFE_DB_HOST: db
+      CAFE_DB_READER_PASSWORD: ${CAFE_DB_READER_PASSWORD}
+      SQL_TOOLS_API_KEY: ${SQL_TOOLS_API_KEY}
+    ports:
+      # Reachable from this machine only, for MCP clients other than the
+      # assistant.
+      - "127.0.0.1:${SQL_TOOLS_PORT:-8001}:8000"
+    networks: [default, cafe]
+
+  # One-off commands, for example: docker compose run --rm tools reader-setup
+  tools:
+    <<: *sql-tools
+    profiles: [tools]
+    restart: "no"
+    ports: []
+    environment:
+      CAFE_DB_HOST: db
+      CAFE_DB_READER_PASSWORD: ${CAFE_DB_READER_PASSWORD}
+      CAFE_DB_ADMIN_USER: ${CAFE_DB_ADMIN_USER:-}
+      CAFE_DB_ADMIN_PASSWORD: ${CAFE_DB_ADMIN_PASSWORD:-}
+    command: ["reader-setup"]
+
 volumes:
   cache:
   open-webui:
+
+networks:
+  # Network of the Données demo, where its PostgreSQL server is named db.
+  cafe:
+    external: true
+    name: ${CAFE_DB_NETWORK:-demo-donnees_default}
