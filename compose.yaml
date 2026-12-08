@@ -80,7 +80,8 @@ services:
       - "127.0.0.1:${SQL_TOOLS_PORT:-8001}:8000"
     networks: [default, cafe]
 
-  # One-off commands, for example: docker compose run --rm tools reader-setup
+  # One-off commands: docker compose run --rm tools reader-setup (or
+  # webui-setup)
   tools:
     <<: *sql-tools
     profiles: [tools]
@@ -91,6 +92,11 @@ services:
       CAFE_DB_READER_PASSWORD: ${CAFE_DB_READER_PASSWORD}
       CAFE_DB_ADMIN_USER: ${CAFE_DB_ADMIN_USER:-}
       CAFE_DB_ADMIN_PASSWORD: ${CAFE_DB_ADMIN_PASSWORD:-}
+      SQL_TOOLS_API_KEY: ${SQL_TOOLS_API_KEY}
+      SERVED_MODEL_NAME: ${SERVED_MODEL_NAME}
+      WEBUI_URL: http://open-webui:8080
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:-}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:-}
     command: ["reader-setup"]
 
 volumes:

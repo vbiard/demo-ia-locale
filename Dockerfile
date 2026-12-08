@@ -1,5 +1,5 @@
 # Image of the sql-tools service (MCP server of the SQL tools) and of the
-# one-off commands of the tools service (reader-setup).
+# one-off commands of the tools service (reader-setup, webui-setup).
 FROM astral/uv:0.13.12-python3.15-trixie-slim
 
 WORKDIR /app
