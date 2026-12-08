@@ -1,5 +1,5 @@
-# Inference server, chat interface and SQL tools. The hardware variant (compose.cpu.yaml or
-# compose.gpu.yaml) is chosen by COMPOSE_FILE in .env.
+# Inference server, chat interface and SQL tools. The hardware variant
+# (compose.cpu.yaml or compose.gpu.yaml) is chosen by COMPOSE_FILE in .env.
 services:
   vllm:
     # No restart by default; set RESTART_POLICY=unless-stopped on a server.
