@@ -16,6 +16,7 @@ dependencies = [
 sql-tools = "demo_ia_locale.sql_tools:main"
 reader-setup = "demo_ia_locale.reader:main"
 webui-setup = "demo_ia_locale.webui:main"
+sql-eval = "demo_ia_locale.evaluate:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
