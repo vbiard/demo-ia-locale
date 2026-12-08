@@ -1,0 +1,10 @@
+# Local settings (copied from .env.example)
+.env
+
+# Python
+__pycache__/
+*.py[codz]
+.venv/
+
+# Benchmark results written by scripts/bench.py
+results/

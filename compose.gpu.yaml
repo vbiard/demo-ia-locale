@@ -1,0 +1,12 @@
+# GPU variant: NVIDIA GPU, with the NVIDIA Container Toolkit installed.
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.35.0
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

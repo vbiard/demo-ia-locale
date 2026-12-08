@@ -1,0 +1,8 @@
+# CPU variant: development and tests without a GPU.
+services:
+  vllm:
+    image: vllm/vllm-openai-cpu:v0.35.0-x86_64
+    environment:
+      # Memory reserved for the KV cache, in GiB.
+      VLLM_CPU_KVCACHE_SPACE: ${VLLM_CPU_KVCACHE_SPACE:-1}
+    shm_size: 2g
