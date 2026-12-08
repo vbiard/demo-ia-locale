@@ -2,6 +2,7 @@
 
 [![vLLM](https://img.shields.io/badge/vLLM-30A2FF)](https://docs.vllm.ai)
 [![Qwen](https://img.shields.io/badge/Qwen3.5-615CED)](https://huggingface.co/Qwen)
+[![Open WebUI](https://img.shields.io/badge/Open%20WebUI-000000)](https://github.com/open-webui/open-webui)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
@@ -17,8 +18,8 @@ questions posées en français :
 2. sur des documents du café, avec les passages utilisés cités dans chaque
    réponse.
 
-Le projet est en cours de construction. Cette première partie installe le
-serveur du modèle.
+Le projet est en cours de construction. Il comprend pour l'instant le
+serveur du modèle et l'assistant accessible depuis un navigateur.
 
 ## Serveur du modèle
 
@@ -37,6 +38,16 @@ Deux configurations sont prévues :
 La configuration de développement sert à vérifier le fonctionnement de
 l'ensemble, pas la qualité des réponses.
 
+## Assistant
+
+L'assistant est [Open WebUI](https://github.com/open-webui/open-webui), une
+interface de conversation open source, branchée sur le serveur du modèle.
+Les comptes, les conversations et les réglages sont enregistrés sur la
+machine. Les fonctions qui envoient des requêtes supplémentaires au modèle
+pendant la saisie ou après chaque réponse (complétion automatique,
+suggestions de questions, étiquettes) sont désactivées ; seul le titre de la
+conversation est généré.
+
 ## Installation
 
 Prérequis : Docker et Docker Compose. Pour la configuration GPU, le
@@ -46,8 +57,8 @@ Prérequis : Docker et Docker Compose. Pour la configuration GPU, le
 cp .env.example .env
 ```
 
-Dans `.env`, changez `VLLM_API_KEY` et décommentez le bloc CPU ou le bloc
-GPU, puis :
+Dans `.env`, changez `VLLM_API_KEY` et `WEBUI_SECRET_KEY`, et décommentez
+le bloc CPU ou le bloc GPU, puis :
 
 ```bash
 docker compose up -d
@@ -57,6 +68,9 @@ Au premier démarrage, le modèle est téléchargé (environ 4,5 Go pour
 Qwen3.5-2B) et conservé dans un volume Docker. Le serveur est prêt quand
 `docker compose ps` indique `healthy`. Il répond sur
 `http://localhost:8000/v1`, avec la clé de `VLLM_API_KEY`.
+
+L'assistant démarre ensuite sur <http://localhost:3000>. Le premier compte
+créé est le compte administrateur.
 
 ## Mesure des temps de réponse
 
@@ -78,8 +92,10 @@ Sur la configuration de développement (Intel Core Ultra 7 355, 8 cœurs,
 | Texte long | 1 932 | 17,7 s | 11,2 tokens/s |
 
 La toute première requête prend environ une minute, le temps de compiler les
-noyaux de calcul. Ils sont conservés dans le volume Docker : après un
-redémarrage, la première requête prend 1,4 s.
+noyaux de calcul. Il en va de même la première fois que le serveur traite
+deux requêtes à la fois, par exemple une question et le titre de la
+conversation dans l'assistant. Les noyaux sont conservés dans le volume
+Docker : après un redémarrage, la première requête prend 1,4 s.
 
 ## Contact
 

@@ -1,4 +1,4 @@
-# Inference server. The hardware variant (compose.cpu.yaml or
+# Inference server and chat interface. The hardware variant (compose.cpu.yaml or
 # compose.gpu.yaml) is chosen by COMPOSE_FILE in .env.
 services:
   vllm:
@@ -33,5 +33,38 @@ services:
       # The first start downloads the model and compiles kernels.
       start_period: 30m
 
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.0
+    restart: ${RESTART_POLICY:-no}
+    environment:
+      # The model served by vLLM, through its OpenAI-compatible API.
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: http://vllm:8000/v1
+      OPENAI_API_KEY: ${VLLM_API_KEY}
+      DEFAULT_MODELS: ${SERVED_MODEL_NAME}
+      DEFAULT_LOCALE: fr-FR
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      # Each of these features sends extra requests to the model after or
+      # while typing a question; the conversation title is kept.
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      # No calls to outside services.
+      ENABLE_VERSION_UPDATE_CHECK: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+      ANONYMIZED_TELEMETRY: "false"
+      DO_NOT_TRACK: "true"
+      SCARF_NO_ANALYTICS: "true"
+    ports:
+      # Reachable from this machine only.
+      - "127.0.0.1:${OPEN_WEBUI_PORT:-3000}:8080"
+    volumes:
+      # Accounts, conversations and settings.
+      - open-webui:/app/backend/data
+    depends_on:
+      vllm:
+        condition: service_healthy
+
 volumes:
   cache:
+  open-webui:
